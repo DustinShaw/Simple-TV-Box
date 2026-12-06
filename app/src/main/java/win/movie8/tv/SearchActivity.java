@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
- * TV-style search: an on-screen A-Z keyboard driven entirely by the remote.
+ * TV-style search: an on-screen A-Z / 0-9 keyboard driven entirely by the remote.
  * Typing pinyin initials instantly lists matching Chinese titles from the local
  * pool (history + cached lists); selecting one runs the remote keyword search.
  * The remote API only accepts Chinese keywords, so initial resolution is local.
@@ -101,7 +101,7 @@ public final class SearchActivity extends RemoteActivity {
         results.addView(spinner,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
         root.addView(results,new LinearLayout.LayoutParams(-1,0,1));
 
-        // On-screen A-Z keyboard at the bottom.
+        // On-screen A-Z + 0-9 keyboard at the bottom.
         keyboard=buildKeyboard();
         root.addView(keyboard,new LinearLayout.LayoutParams(-1,-2));
 
@@ -130,7 +130,7 @@ public final class SearchActivity extends RemoteActivity {
         }
     }
 
-    /** Builds a 4-row A-Z keyboard plus Delete and Clear. Each key is remote-navigable. */
+    /** Builds a 4-row A-Z keyboard, a 0-9 row, plus Delete and Clear. Each key is remote-navigable. */
     private LinearLayout buildKeyboard(){
         LinearLayout container=new LinearLayout(this);container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(0,dp(6),0,dp(4));
@@ -154,6 +154,18 @@ public final class SearchActivity extends RemoteActivity {
             }
             container.addView(row,new LinearLayout.LayoutParams(-1,-2));
         }
+        // Numeric row for titles like "007" / "1984". Narrower keys keep the
+        // 10-digit strip roughly as wide as the 7-letter rows above it.
+        LinearLayout digits=new LinearLayout(this);digits.setGravity(Gravity.CENTER);
+        String numberRow="1234567890";
+        for(int c=0;c<numberRow.length();c++){
+            final String ch=String.valueOf(numberRow.charAt(c));
+            Button key=keyButton(ch,"k_"+ch);
+            key.setOnClickListener(view->typeLetter(ch));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(78),dp(46));p.setMargins(dp(3),0,dp(3),dp(3));
+            digits.addView(key,p);
+        }
+        container.addView(digits,new LinearLayout.LayoutParams(-1,-2));
         // Explicit focus navigation across the keyboard grid.
         for(int r=0;r<container.getChildCount();r++){
             LinearLayout row=(LinearLayout)container.getChildAt(r);
@@ -166,9 +178,11 @@ public final class SearchActivity extends RemoteActivity {
                 key.setNextFocusUpId(key.getNextFocusUpId());
             }
         }
-        // Last row's Down returns to suggestions/query; first row's Up to query.
+        // First row's Up goes to the query bar; numeric row's Down loops back to it.
         LinearLayout first=(LinearLayout)container.getChildAt(0);
         for(int c=0;c<first.getChildCount();c++)first.getChildAt(c).setNextFocusUpId(queryDisplay.getId());
+        LinearLayout last=(LinearLayout)container.getChildAt(container.getChildCount()-1);
+        for(int c=0;c<last.getChildCount();c++)last.getChildAt(c).setNextFocusDownId(queryDisplay.getId());
         return container;
     }
 
