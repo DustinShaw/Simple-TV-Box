@@ -11,7 +11,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Movie8">
         <activity android:name=".HistoryActivity" />
-        <activity android:name=".SearchActivity" />
+        <activity android:name=".SearchActivity" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PlayerActivity" android:configChanges="keyboardHidden|orientation|screenSize" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

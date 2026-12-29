@@ -5,10 +5,17 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
@@ -25,10 +32,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
- * TV-style search: an on-screen A-Z / 0-9 keyboard driven entirely by the remote.
- * Typing pinyin initials instantly lists matching Chinese titles from the local
- * pool (history + cached lists); selecting one runs the remote keyword search.
- * The remote API only accepts Chinese keywords, so initial resolution is local.
+ * TV search. When the device has a system input method the query bar is a real
+ * EditText driven by that IME (Chinese, pinyin, voice, handwriting all come
+ * from the system), so any literal string can be typed and sent to the remote
+ * keyword search. Titles from the local pool are suggested live as the text
+ * changes (pinyin initials, literal prefix and substring). On devices without
+ * any input method the app falls back to the built-in A-Z / 0-9 remote keyboard.
  */
 public final class SearchActivity extends RemoteActivity {
     private final ExecutorService searches=Executors.newSingleThreadExecutor();
@@ -36,7 +45,10 @@ public final class SearchActivity extends RemoteActivity {
     private Future<?> searchTask;
     private MovieAdapter adapter;
     private NavigationBar navigation;
-    private TextView queryDisplay;
+    private EditText input;
+    private boolean useSystemIme;
+    private boolean suppressWatcher;
+    private boolean submitted;
     private Button searchButton;
     private DpadGridView grid;
     private LinearLayout suggestions;
@@ -48,12 +60,12 @@ public final class SearchActivity extends RemoteActivity {
     private ProgressBar spinner;
     private TextView status;
     private LinearLayout keyboard;
-    private final StringBuilder letters=new StringBuilder();
     private List<String> localPool=new ArrayList<>();
     private long lastBack;
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        useSystemIme=hasSystemIme();
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(10),dp(4),dp(10),0);root.setBackgroundColor(Color.rgb(16,16,16));root.setClipChildren(false);
         navigation=new NavigationBar(this,"search",route->{
@@ -62,20 +74,29 @@ public final class SearchActivity extends RemoteActivity {
         });
         root.addView(navigation,new LinearLayout.LayoutParams(-1,dp(48)));
 
-        // Query display row: shows typed letters or the resolved Chinese term.
+        // Query bar: a real EditText so the system IME can type any string.
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
-        queryDisplay=new TextView(this);queryDisplay.setId(View.generateViewId());
-        queryDisplay.setTextColor(Color.rgb(246,168,0));queryDisplay.setTextSize(20);queryDisplay.setTypeface(Typeface.DEFAULT_BOLD);
-        queryDisplay.setSingleLine(true);queryDisplay.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        queryDisplay.setPadding(dp(12),0,dp(8),0);queryDisplay.setBackgroundResource(R.drawable.focus_button);
-        queryDisplay.setFocusable(true);queryDisplay.setFocusableInTouchMode(false);
-        queryDisplay.setText(getString(R.string.search_hint_letters));
-        bar.addView(queryDisplay,new LinearLayout.LayoutParams(0,dp(48),1));
+        input=new EditText(this);input.setId(View.generateViewId());
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setSingleLine(true);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        input.setHint(R.string.search_hint_letters);
+        input.setTextColor(Color.WHITE);input.setTextSize(20);input.setTypeface(Typeface.DEFAULT_BOLD);
+        // Hint turns dark when the field is focused (its background switches to orange).
+        input.setHintTextColor(new android.content.res.ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_focused},new int[]{}},
+                new int[]{Color.rgb(70,48,0),Color.rgb(150,150,150)}));
+        input.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        input.setPadding(dp(12),0,dp(8),0);input.setBackgroundResource(R.drawable.focus_button);
+        input.setSelectAllOnFocus(false);
+        input.setFocusable(true);input.setFocusableInTouchMode(true);
+        if(!useSystemIme) input.setShowSoftInputOnFocus(false);
+        bar.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));
         searchButton=button(getString(R.string.search));searchButton.setId(View.generateViewId());
         bar.addView(searchButton,new LinearLayout.LayoutParams(dp(110),dp(48)));
         root.addView(bar,new LinearLayout.LayoutParams(-1,dp(52)));
-        navigation.setDownTarget(queryDisplay.getId());
-        queryDisplay.setNextFocusUpId(navigation.buttons.findViewWithTag("search").getId());
+        navigation.setDownTarget(input.getId());
+        input.setNextFocusUpId(navigation.buttons.findViewWithTag("search").getId());
 
         buildHistory(root);
 
@@ -101,33 +122,88 @@ public final class SearchActivity extends RemoteActivity {
         results.addView(spinner,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
         root.addView(results,new LinearLayout.LayoutParams(-1,0,1));
 
-        // On-screen A-Z + 0-9 keyboard at the bottom.
-        keyboard=buildKeyboard();
-        root.addView(keyboard,new LinearLayout.LayoutParams(-1,-2));
+        // Built-in remote keyboard only when the device exposes no input method at all.
+        if(!useSystemIme){
+            keyboard=buildKeyboard();
+            root.addView(keyboard,new LinearLayout.LayoutParams(-1,-2));
+        }
 
         setContentView(root);
         localPool=LocalTitleIndex.titles(this);
         searchButton.setOnClickListener(view->submitQuery());
-        queryDisplay.setOnKeyListener((view,key,event)->{
-            if(event.getAction()==KeyEvent.ACTION_DOWN && key==KeyEvent.KEYCODE_DPAD_DOWN){
+        input.setOnClickListener(view->{if(useSystemIme)showIme();});
+        input.setOnKeyListener((view,key,event)->{
+            if(event.getAction()!=KeyEvent.ACTION_DOWN) return false;
+            if(key==KeyEvent.KEYCODE_DPAD_DOWN){
                 if(suggestionScroll.getVisibility()==View.VISIBLE&&suggestions.getChildCount()>0)suggestions.getChildAt(0).requestFocus();
-                else if(keyboard.getChildCount()>0)keyboard.getChildAt(0).findViewWithTag("k_A").requestFocus();
+                else if(historyPanel.getVisibility()==View.VISIBLE&&historyCards.getChildCount()>0)historyCards.getChildAt(0).requestFocus();
+                else searchButton.requestFocus();
+                return true;
+            }
+            if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){
+                if(useSystemIme)showIme();else focusKeyboardFirst();
                 return true;
             }
             return false;
         });
+        input.setOnEditorActionListener((view,actionId,event)->{
+            if(actionId==EditorInfo.IME_ACTION_SEARCH||actionId==EditorInfo.IME_ACTION_DONE||actionId==EditorInfo.IME_ACTION_GO){
+                submitQuery();
+                return true;
+            }
+            return false;
+        });
+        input.setOnFocusChangeListener((view,hasFocus)->{
+            if(!useSystemIme)return;
+            if(hasFocus)view.postDelayed(this::showIme,120);
+            else hideIme();
+        });
+        input.addTextChangedListener(new TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count){}
+            @Override public void afterTextChanged(Editable s){
+                if(suppressWatcher)return;
+                submitted=false;
+                refreshSuggestions();
+            }
+        });
         renderHistory();
         // When arriving via the remote from the home nav bar, keep focus on the nav bar
-        // (DOWN then walks into the query row and keyboard). Otherwise focus the keyboard.
+        // (DOWN then walks into the query bar and opens the IME). Otherwise focus the input.
         if(getIntent().getBooleanExtra("navigation_focus",false)){
             navigation.post(navigation::focusCurrent);
         }else{
-            keyboard.post(()->{
-                View first=keyboard.findViewWithTag("k_A");
-                if(first!=null)first.requestFocus();
-                else keyboard.post(this::focusKeyboardFirst);
-            });
+            input.post(input::requestFocus);
         }
+    }
+
+    private boolean hasSystemIme(){
+        InputMethodManager imm=(InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+        if(imm==null)return false;
+        try{
+            List<InputMethodInfo> methods=imm.getEnabledInputMethodList();
+            return methods!=null&&!methods.isEmpty();
+        }catch(RuntimeException error){return false;}
+    }
+
+    private void showIme(){
+        if(!useSystemIme||isFinishing()||isDestroyed())return;
+        InputMethodManager imm=(InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+        if(imm!=null&&input!=null)imm.showSoftInput(input,0);
+    }
+
+    private void hideIme(){
+        InputMethodManager imm=(InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+        if(imm!=null&&input!=null)imm.hideSoftInputFromWindow(input.getWindowToken(),0);
+    }
+
+    private String queryText(){return input==null?"":input.getText().toString();}
+
+    private void setInputText(String value){
+        suppressWatcher=true;
+        input.setText(value);
+        input.setSelection(input.getText().length());
+        suppressWatcher=false;
     }
 
     /** Builds a 4-row A-Z keyboard, a 0-9 row, plus Delete and Clear. Each key is remote-navigable. */
@@ -175,14 +251,13 @@ public final class SearchActivity extends RemoteActivity {
                 if(c<row.getChildCount()-1)key.setNextFocusRightId(row.getChildAt(c+1).getId());
                 if(r>0){LinearLayout above=(LinearLayout)container.getChildAt(r-1);key.setNextFocusUpId(above.getChildAt(Math.min(c,above.getChildCount()-1)).getId());}
                 if(r<container.getChildCount()-1){LinearLayout below=(LinearLayout)container.getChildAt(r+1);key.setNextFocusDownId(below.getChildAt(Math.min(c,below.getChildCount()-1)).getId());}
-                key.setNextFocusUpId(key.getNextFocusUpId());
             }
         }
         // First row's Up goes to the query bar; numeric row's Down loops back to it.
         LinearLayout first=(LinearLayout)container.getChildAt(0);
-        for(int c=0;c<first.getChildCount();c++)first.getChildAt(c).setNextFocusUpId(queryDisplay.getId());
+        for(int c=0;c<first.getChildCount();c++)first.getChildAt(c).setNextFocusUpId(input.getId());
         LinearLayout last=(LinearLayout)container.getChildAt(container.getChildCount()-1);
-        for(int c=0;c<last.getChildCount();c++)last.getChildAt(c).setNextFocusDownId(queryDisplay.getId());
+        for(int c=0;c<last.getChildCount();c++)last.getChildAt(c).setNextFocusDownId(input.getId());
         return container;
     }
 
@@ -195,35 +270,33 @@ public final class SearchActivity extends RemoteActivity {
     }
 
     private void focusKeyboardFirst(){
+        if(useSystemIme){focusInput();return;}
         View first=keyboard==null?null:keyboard.findViewWithTag("k_A");
         if(first!=null)first.requestFocus();
     }
 
-    private void typeLetter(String ch){
-        letters.append(ch.toLowerCase(java.util.Locale.ROOT));
-        queryDisplay.setText(letters.toString());
-        refreshSuggestions();
-    }
+    private void focusInput(){if(input!=null)input.requestFocus();}
+
+    private void typeLetter(String ch){input.append(ch.toLowerCase(java.util.Locale.ROOT));}
 
     private void deleteLetter(){
-        if(letters.length()==0)return;
-        letters.deleteCharAt(letters.length()-1);
-        queryDisplay.setText(letters.length()==0?getString(R.string.search_hint_letters):letters.toString());
-        refreshSuggestions();
+        Editable text=input.getText();
+        if(text.length()==0)return;
+        text.delete(text.length()-1,text.length());
     }
 
     private void clearQuery(){
-        letters.setLength(0);
-        queryDisplay.setText(getString(R.string.search_hint_letters));
+        submitted=false;
+        setInputText("");
         suggestions.removeAllViews();suggestionScroll.setVisibility(View.GONE);
         adapter.replace(java.util.Collections.emptyList());status.setVisibility(View.GONE);
         renderHistory();
-        focusKeyboardFirst();
+        focusInput();
     }
 
-    /** Instantly lists local titles matching the typed initials (no network). */
+    /** Instantly lists local titles matching the typed initials or literal substring (no network). */
     private void refreshSuggestions(){
-        String query=letters.toString().trim();
+        String query=queryText().trim();
         suggestions.removeAllViews();
         if(query.isEmpty()){suggestionScroll.setVisibility(View.GONE);renderHistory();return;}
         List<String> matches=LocalTitleIndex.suggest(localPool,query);
@@ -241,19 +314,20 @@ public final class SearchActivity extends RemoteActivity {
             View item=suggestions.getChildAt(i);
             if(i>0)item.setNextFocusLeftId(suggestions.getChildAt(i-1).getId());
             if(i<suggestions.getChildCount()-1)item.setNextFocusRightId(suggestions.getChildAt(i+1).getId());
-            item.setNextFocusUpId(queryDisplay.getId());
+            item.setNextFocusUpId(input.getId());
             item.setNextFocusDownId(searchButton.getId());
         }
         suggestionScroll.setVisibility(View.VISIBLE);
     }
 
-    /** Search using the typed letters directly (works for Latin titles / literal keywords). */
+    /** Sends the typed string as-is (Chinese, Latin or digits) to the remote keyword search. */
     private void submitQuery(){
-        String query=letters.toString().trim();
+        String query=queryText().trim();
         if(query.isEmpty()){
             if(suggestions.getChildCount()>0)suggestions.getChildAt(0).performClick();
             return;
         }
+        hideIme();
         submit(query);
     }
 
@@ -262,10 +336,11 @@ public final class SearchActivity extends RemoteActivity {
         if(query.isEmpty())return;
         SearchHistory.record(this,query);
         localPool=LocalTitleIndex.titles(this);
-        letters.setLength(0);
-        queryDisplay.setText(query);
+        submitted=true;
+        setInputText(query);
         suggestions.removeAllViews();suggestionScroll.setVisibility(View.GONE);
         historyPanel.setVisibility(View.GONE);
+        hideIme();
         searchButton.requestFocus();
         final int request=resultRequests.next();
         if(searchTask!=null)searchTask.cancel(true);
@@ -294,7 +369,7 @@ public final class SearchActivity extends RemoteActivity {
         header.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
         clearHistory=new ImageButton(this);clearHistory.setId(View.generateViewId());clearHistory.setImageResource(R.drawable.ic_delete);
         clearHistory.setContentDescription(getString(R.string.clear_search_history));clearHistory.setBackgroundResource(R.drawable.focus_button);
-        clearHistory.setNextFocusUpId(queryDisplay.getId());header.addView(clearHistory,new LinearLayout.LayoutParams(dp(44),dp(34)));
+        clearHistory.setNextFocusUpId(input.getId());header.addView(clearHistory,new LinearLayout.LayoutParams(dp(44),dp(34)));
         historyPanel.addView(header);historyScroll=new ScrollView(this);historyScroll.setFocusable(false);historyCards=new GridLayout(this);
         historyScroll.addView(historyCards);historyPanel.addView(historyScroll,new LinearLayout.LayoutParams(-1,dp(40)));
         root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));
@@ -303,7 +378,7 @@ public final class SearchActivity extends RemoteActivity {
 
     private void renderHistory(){
         List<String> terms=SearchHistory.items(this);historyCards.removeAllViews();
-        historyPanel.setVisibility(terms.isEmpty()||letters.length()>0?View.GONE:View.VISIBLE);
+        historyPanel.setVisibility(terms.isEmpty()||!queryText().isEmpty()?View.GONE:View.VISIBLE);
         int columns=Math.max(2,Math.min(6,getResources().getDisplayMetrics().widthPixels/dp(180)));
         historyCards.setColumnCount(columns);
         for(int i=0;i<terms.size();i++){
@@ -319,8 +394,8 @@ public final class SearchActivity extends RemoteActivity {
             View card=historyCards.getChildAt(i);
             card.setNextFocusLeftId(historyCards.getChildAt(HorizontalGridFocus.target(i,terms.size(),columns,-1)).getId());
             card.setNextFocusRightId(historyCards.getChildAt(HorizontalGridFocus.target(i,terms.size(),columns,1)).getId());
-            card.setNextFocusUpId(queryDisplay.getId());
-            card.setNextFocusDownId(keyboard!=null&&keyboard.getChildCount()>0?keyboard.getChildAt(0).findViewWithTag("k_A").getId():card.getId());
+            card.setNextFocusUpId(input.getId());
+            card.setNextFocusDownId(useSystemIme?searchButton.getId():keyboard!=null&&keyboard.getChildCount()>0?keyboard.getChildAt(0).findViewWithTag("k_A").getId():card.getId());
         }
         if(!terms.isEmpty())clearHistory.setNextFocusDownId(historyCards.getChildAt(Math.min(columns,terms.size())-1).getId());
         historyScroll.getLayoutParams().height=dp(40*Math.min(2,Math.max(1,(terms.size()+columns-1)/columns)));
@@ -331,14 +406,14 @@ public final class SearchActivity extends RemoteActivity {
     private Button button(String title){Button b=new Button(this);b.setText(title);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setFocusable(true);b.setFocusableInTouchMode(false);b.setBackgroundResource(R.drawable.focus_button);b.setMinHeight(0);b.setMinimumHeight(0);return b;}
 
     @Override public void onBackPressed(){
-        if(letters.length()>0){clearQuery();return;}
+        if(!submitted&&!queryText().isEmpty()){clearQuery();return;}
         if(suggestionScroll.getVisibility()==View.VISIBLE){suggestions.removeAllViews();suggestionScroll.setVisibility(View.GONE);renderHistory();return;}
-        if(adapter.getItemCount()>0){adapter.replace(java.util.Collections.emptyList());grid.scrollTo(0,0);focusKeyboardFirst();return;}
+        if(adapter.getItemCount()>0){adapter.replace(java.util.Collections.emptyList());grid.scrollTo(0,0);submitted=false;focusInput();return;}
         if(System.currentTimeMillis()-lastBack<1800){super.onBackPressed();return;}
         lastBack=System.currentTimeMillis();
         navigation.focusCurrent();
     }
-    @Override protected void onDestroy(){resultRequests.next();if(searchTask!=null)searchTask.cancel(true);searches.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){hideIme();resultRequests.next();if(searchTask!=null)searchTask.cancel(true);searches.shutdownNow();super.onDestroy();}
     private void open(Movie movie){Intent intent=new Intent(this,PlayerActivity.class);intent.putExtra("id",movie.id);intent.putExtra("name",movie.name);intent.putExtra("poster",movie.poster);intent.putExtra("remarks",movie.remarks);startActivity(intent);}
     private int dp(int value){return(int)(value*getResources().getDisplayMetrics().density+.5f);}
 }
