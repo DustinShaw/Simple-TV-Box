@@ -110,6 +110,8 @@ Windows 使用 `gradlew.bat assembleDebug`，产物位于
 
 ## 内容源与隐私
 
+上游订阅或接口地址变更时，按 [`docs/source-change-runbook.md`](docs/source-change-runbook.md) 处理。
+
 应用会检查 TVBox 订阅，并将其可执行插件下载至应用私有目录。
 **请仅使用可信内容源**：第三方插件在应用内执行，不属于本仓库的 MIT 授权范围。
 当前订阅使用 HTTP，传输不加密；MD5 可以检测下载内容是否一致，但不能认证发布者身份。
