@@ -67,7 +67,7 @@ public final class SearchActivity extends RemoteActivity {
         super.onCreate(state);
         useSystemIme=hasSystemIme();
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(10),dp(4),dp(10),0);root.setBackgroundColor(Color.rgb(16,16,16));root.setClipChildren(false);
+        root.setPadding(dp(10),dp(4),dp(10),0);root.setBackgroundColor(Color.rgb(18,14,10));root.setClipChildren(false);
         navigation=new NavigationBar(this,"search",route->{
             if("search".equals(route)){focusKeyboardFirst();}
             else NavigationBar.open(this,route,!getWindow().getDecorView().isInTouchMode());
@@ -81,11 +81,11 @@ public final class SearchActivity extends RemoteActivity {
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setHint(R.string.search_hint_letters);
-        input.setTextColor(Color.WHITE);input.setTextSize(20);input.setTypeface(Typeface.DEFAULT_BOLD);
-        // Hint turns dark when the field is focused (its background switches to orange).
+        input.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this,R.color.focus_text));input.setTextSize(20);input.setTypeface(Typeface.DEFAULT_BOLD);
+        // Hint turns dark on the focused cream gradient; muted warm gray otherwise.
         input.setHintTextColor(new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused},new int[]{}},
-                new int[]{Color.rgb(70,48,0),Color.rgb(150,150,150)}));
+                new int[]{Color.rgb(90,69,46),Color.rgb(184,168,152)}));
         input.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         input.setPadding(dp(12),0,dp(8),0);input.setBackgroundResource(R.drawable.focus_button);
         input.setSelectAllOnFocus(false);
@@ -106,7 +106,7 @@ public final class SearchActivity extends RemoteActivity {
         suggestionScroll.addView(suggestions);suggestionScroll.setVisibility(View.GONE);
         root.addView(suggestionScroll,new LinearLayout.LayoutParams(-1,dp(52)));
 
-        status=new TextView(this);status.setTextColor(Color.LTGRAY);status.setTextSize(15);status.setVisibility(View.GONE);
+        status=new TextView(this);status.setTextColor(Color.rgb(184,168,152));status.setTextSize(15);status.setVisibility(View.GONE);
         root.addView(status,new LinearLayout.LayoutParams(-1,-2));
 
         // Results grid.
@@ -117,7 +117,7 @@ public final class SearchActivity extends RemoteActivity {
         grid.setOnTopRowUpListener(()->{if(suggestionScroll.getVisibility()==View.VISIBLE&&suggestions.getChildCount()>0)suggestions.getChildAt(0).requestFocus();else searchButton.requestFocus();});
         results.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         spinner=new ProgressBar(this);spinner.setIndeterminate(true);spinner.setFocusable(false);
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.rgb(246,168,0)));
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,205,150)));
         spinner.setContentDescription(getString(R.string.searching));spinner.setVisibility(View.GONE);
         results.addView(spinner,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
         root.addView(results,new LinearLayout.LayoutParams(-1,0,1));
@@ -263,7 +263,7 @@ public final class SearchActivity extends RemoteActivity {
 
     private Button keyButton(String label,String tag){
         Button b=new Button(this);b.setId(View.generateViewId());b.setTag(tag);b.setText(label);
-        b.setTextColor(Color.WHITE);b.setTextSize(15);b.setAllCaps(false);b.setGravity(Gravity.CENTER);
+        b.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this,R.color.focus_text));b.setTextSize(15);b.setAllCaps(false);b.setGravity(Gravity.CENTER);
         b.setMinWidth(0);b.setMinHeight(0);b.setMinimumWidth(0);b.setMinimumHeight(0);
         b.setFocusable(true);b.setFocusableInTouchMode(false);b.setBackgroundResource(R.drawable.focus_button);
         return b;
@@ -364,11 +364,12 @@ public final class SearchActivity extends RemoteActivity {
     private void buildHistory(LinearLayout root){
         historyPanel=new LinearLayout(this);historyPanel.setOrientation(LinearLayout.VERTICAL);
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=new TextView(this);title.setText(R.string.search_history);title.setTextColor(Color.LTGRAY);title.setTextSize(14);
+        TextView title=new TextView(this);title.setText(R.string.search_history);title.setTextColor(Color.rgb(184,168,152));title.setTextSize(14);
         title.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
         clearHistory=new ImageButton(this);clearHistory.setId(View.generateViewId());clearHistory.setImageResource(R.drawable.ic_delete);
         clearHistory.setContentDescription(getString(R.string.clear_search_history));clearHistory.setBackgroundResource(R.drawable.focus_button);
+        clearHistory.setImageTintList(androidx.core.content.ContextCompat.getColorStateList(this,R.color.focus_text));
         clearHistory.setNextFocusUpId(input.getId());header.addView(clearHistory,new LinearLayout.LayoutParams(dp(44),dp(34)));
         historyPanel.addView(header);historyScroll=new ScrollView(this);historyScroll.setFocusable(false);historyCards=new GridLayout(this);
         historyScroll.addView(historyCards);historyPanel.addView(historyScroll,new LinearLayout.LayoutParams(-1,dp(40)));
@@ -403,7 +404,7 @@ public final class SearchActivity extends RemoteActivity {
     }
 
     private void focusResults(){androidx.recyclerview.widget.RecyclerView.ViewHolder item=grid.findViewHolderForAdapterPosition(0);if(item!=null)item.itemView.requestFocus();else searchButton.requestFocus();}
-    private Button button(String title){Button b=new Button(this);b.setText(title);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setFocusable(true);b.setFocusableInTouchMode(false);b.setBackgroundResource(R.drawable.focus_button);b.setMinHeight(0);b.setMinimumHeight(0);return b;}
+    private Button button(String title){Button b=new Button(this);b.setText(title);b.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this,R.color.focus_text));b.setAllCaps(false);b.setFocusable(true);b.setFocusableInTouchMode(false);b.setBackgroundResource(R.drawable.focus_button);b.setMinHeight(0);b.setMinimumHeight(0);return b;}
 
     @Override public void onBackPressed(){
         if(!submitted&&!queryText().isEmpty()){clearQuery();return;}

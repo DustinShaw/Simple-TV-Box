@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Focused: bright orange pill with a light rim (remote highlight). -->
+    <!-- Focused: icon's cream-to-peach gradient pill with dark ink text. -->
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <corners android:radius="20dp"/>
-            <solid android:color="#F6A800"/>
-            <stroke android:width="1dp" android:color="#FFE9B8"/>
+            <gradient android:angle="315" android:startColor="#FFF3E5" android:endColor="#FFCD96"/>
+            <stroke android:width="1dp" android:color="#FFF3E5"/>
         </shape>
     </item>
-    <!-- Selected current section: dark orange tint with orange outline. -->
+    <!-- Selected current section: warm accent tint with accent outline. -->
     <item android:state_selected="true">
         <shape android:shape="rectangle">
             <corners android:radius="20dp"/>
-            <solid android:color="#5A3E00"/>
-            <stroke android:width="1dp" android:color="#F6A800"/>
+            <solid android:color="#33FFCD96"/>
+            <stroke android:width="1dp" android:color="#FFCD96"/>
         </shape>
     </item>
-    <!-- Default: subtle dark chip. -->
+    <!-- Default: subtle warm chip. -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="20dp"/>
-            <solid android:color="#1C1C1C"/>
-            <stroke android:width="1dp" android:color="#333333"/>
+            <solid android:color="#1F1812"/>
+            <stroke android:width="1dp" android:color="#3A2E22"/>
         </shape>
     </item>
 </selector>

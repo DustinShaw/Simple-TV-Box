@@ -1,8 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Palette derived from the launcher icon (cream-to-peach gradient on ink). -->
 <resources>
-    <color name="movie8_bg">#101010</color>
-    <color name="movie8_surface">#191919</color>
-    <color name="movie8_border">#303030</color>
-    <color name="movie8_orange">#f6a800</color>
-    <color name="movie8_text">#f5f5f5</color>
-    <color name="movie8_muted">#9a9a9a</color>
+    <color name="movie8_bg">#120E0A</color>
+    <color name="movie8_surface">#1F1812</color>
+    <color name="movie8_surface_alt">#2A211A</color>
+    <color name="movie8_border">#3A2E22</color>
+    <color name="movie8_accent">#FFCD96</color>
+    <color name="movie8_accent_start">#FFF3E5</color>
+    <color name="movie8_accent_end">#FFCD96</color>
+    <color name="movie8_on_accent">#17110B</color>
+    <!-- Legacy alias kept for styles/drawables that referenced the old accent name. -->
+    <color name="movie8_orange">#FFCD96</color>
+    <color name="movie8_text">#FFF6EA</color>
+    <color name="movie8_muted">#B8A898</color>
 </resources>

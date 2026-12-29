@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text/icon color for controls whose focused background is the light cream gradient. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/movie8_on_accent"/>
+    <item android:color="@color/movie8_text"/>
+</selector>

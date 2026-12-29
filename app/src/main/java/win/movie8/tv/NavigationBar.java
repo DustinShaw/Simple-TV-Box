@@ -27,7 +27,7 @@ final class NavigationBar extends HorizontalScrollView {
         buttons.setPadding(dp(12),dp(4),dp(12),dp(4));addView(buttons);
         android.content.res.ColorStateList navText=new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused},new int[]{android.R.attr.state_selected},new int[]{}},
-                new int[]{Color.rgb(24,20,10),Color.rgb(246,168,0),Color.rgb(224,224,224)});
+                new int[]{Color.rgb(23,17,11),Color.rgb(255,205,150),Color.rgb(245,237,226)});
         for(int i=0;i<routes.length;i++) {
             final String route=routes[i];Button button=new Button(activity);
             button.setId(View.generateViewId());
