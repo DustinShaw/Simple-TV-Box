@@ -8,8 +8,8 @@ android {
         applicationId 'win.movie8.tv'
         minSdk 21
         targetSdk 28
-        versionCode 6
-        versionName '1.1.3-DustinShaw.1'
+        versionCode 7
+        versionName '1.1.3-DustinShaw.2'
 
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a'
