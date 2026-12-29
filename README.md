@@ -1,4 +1,4 @@
-# Simple TV Box
+# CineTap / 点映
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -6,10 +6,10 @@
 [![Android](https://img.shields.io/badge/Android-5.0%2B-339933?style=flat-square&logo=android&logoColor=white)](https://github.com/w1lli4m666-droid/Simple-TV-Box/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Simple TV Box icon">
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="CineTap icon">
 
-A lightweight Android video player for TV remotes and touchscreens, previously
-named PureBox. The current source adapter supports Wencai from the default TVBox
+CineTap (点映) is a lightweight Android video player for TV remotes and
+touchscreens, previously named PureBox and then Simple TV Box. The current source adapter supports Wencai from the default TVBox
 subscription `http://www.饭太硬.net/tv`. This is an Android app, not an npm package;
 Node.js is not required. A Windows application is not included.
 This project distributes sideloaded APKs; it is not a Google Play release.
@@ -45,7 +45,7 @@ or read the [release notes](docs/releases/v1.1.3.md).
   search-history cards with long-press deletion and a clear-all control.
 - Dynamic subscription/plugin checking at startup with a bundled API fallback.
 - English by default; Simplified Chinese devices display Chinese UI and the
-  launcher name **简单电视**. Other devices display **Simple TV Box**.
+  launcher name **点映**. Other devices display **CineTap**.
 
 Titles, descriptions and source messages come from the provider and are not
 automatically translated. Changing the device language and reopening the app

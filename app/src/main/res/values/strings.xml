@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Simple TV Box</string>
+    <string name="app_name">CineTap</string>
     <string name="recent">Recently updated</string>
     <string name="movies">Movies</string>
     <string name="series">TV shows</string>

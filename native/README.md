@@ -1,4 +1,4 @@
-# Simple TV Box optional Rust core
+# CineTap optional Rust core
 
 This optional Android JNI library implements the bundled Wencai request-signing
 algorithm. The UI and Media3 player run in the Java Android shell. The APK works

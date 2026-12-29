@@ -1,4 +1,4 @@
-# 简单电视 / Simple TV Box
+# 点映 / CineTap
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -6,7 +6,7 @@
 [![Android](https://img.shields.io/badge/Android-5.0%2B-339933?style=flat-square&logo=android&logoColor=white)](https://github.com/w1lli4m666-droid/Simple-TV-Box/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="简单电视图标">
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="点映图标">
 
 面向低配置安卓电视盒子和触屏设备的轻量播放器，原名 PureBox。
 目前仅实现默认 TVBox 订阅 `http://www.饭太硬.net/tv` 中的文采源。
@@ -38,8 +38,8 @@
 - 五个分类均支持首屏缓存预览，再后台刷新最新结果；最近更新请求取得的分类列表也会复用。
 - 输入停顿后展示片名联想，正式搜索显示转圈动画；本地搜索记录以卡片展示，支持长按删除和全部清空。
 - 每次启动检查动态订阅和插件，保留内置接口兜底。
-- 默认英文；设备为简体中文时自动显示中文，桌面名称为**简单电视**；
-  其他语言设备的名称为 **Simple TV Box**。
+- 默认英文；设备为简体中文时自动显示中文，桌面名称为**点映**；
+  其他语言设备的名称为 **CineTap**。
 
 影视名称、简介及上游返回的信息由内容源提供，不会自动翻译。
 更改设备语言后重新打开应用即可更新界面；部分桌面可能需要等待名称缓存刷新。

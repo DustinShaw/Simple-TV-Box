@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">简单电视</string>
+    <string name="app_name">点映</string>
     <string name="recent">最近更新</string>
     <string name="movies">电影</string>
     <string name="series">剧集</string>

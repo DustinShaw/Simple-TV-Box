@@ -29,7 +29,7 @@ public final class ImageLoader {
             HttpURLConnection c = null;
             try {
                 c = TlsCompat.open(new URL(url));
-                c.setConnectTimeout(8000); c.setReadTimeout(12000); c.setRequestProperty("user-agent", "Mozilla/5.0 (Linux; Android 5.0) SimpleTVBox/1.1");
+                c.setConnectTimeout(8000); c.setReadTimeout(12000); c.setRequestProperty("user-agent", "Mozilla/5.0 (Linux; Android 5.0) CineTap/1.1");
                 Bitmap image;
                 try (InputStream in = c.getInputStream()) {
                     // First pass: read intrinsic dimensions without allocating the bitmap.
@@ -43,7 +43,7 @@ public final class ImageLoader {
                     c.disconnect();
                     c = TlsCompat.open(new URL(url));
                     c.setConnectTimeout(8000); c.setReadTimeout(12000);
-                    c.setRequestProperty("user-agent", "Mozilla/5.0 (Linux; Android 5.0) SimpleTVBox/1.1");
+                    c.setRequestProperty("user-agent", "Mozilla/5.0 (Linux; Android 5.0) CineTap/1.1");
                     BitmapFactory.Options options = new BitmapFactory.Options();
                     options.inSampleSize = sample;
                     options.inPreferredConfig = Bitmap.Config.RGB_565;

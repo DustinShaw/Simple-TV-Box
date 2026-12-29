@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Simple TV Box"
+rootProject.name = "CineTap"
 include(":app")
