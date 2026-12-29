@@ -129,6 +129,9 @@ variables, the release build is unsigned. Signing keys are never committed.
 
 ## Source and privacy
 
+If the upstream subscription or API endpoints change, follow
+[`docs/source-change-runbook.md`](docs/source-change-runbook.md).
+
 The app checks the TVBox subscription and downloads its executable plugin to
 private app storage. **Only use sources you trust:** these third-party plugins
 execute inside the app and are not covered by this repository's license. The
